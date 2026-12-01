@@ -59,3 +59,23 @@ export function mediaOrigin(serverUrl: string): string {
 }
 
 export const mediaSupported = true;
+
+/** Hashes a picked file into a torrent and seeds it from this tab. */
+export async function publishMedia(media: {
+  file?: File;
+  name: string;
+}): Promise<Published> {
+  const hm = await harborMedia();
+  if (!hm || !media.file) throw new Error('Media publishing is unavailable');
+  return hm.publish([media.file], media.name);
+}
+
+/** Seeds to each server's node; `onPublished(origin)` once it holds every piece. */
+export async function seedMedia(
+  infohash: string,
+  origins: string[],
+  onPublished: (origin: string) => void,
+) {
+  const hm = await harborMedia();
+  await hm?.seedTo(infohash, origins, onPublished);
+}

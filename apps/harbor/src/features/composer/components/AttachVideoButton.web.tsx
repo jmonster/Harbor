@@ -16,7 +16,12 @@ export function AttachVideoButton() {
         type="file"
         accept="video/*,audio/*"
         style={{ display: 'none' }}
-        onChange={(e) => setMedia(e.currentTarget.files?.[0] ?? null)}
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          setMedia(
+            file ? { file, name: file.name, mimeType: file.type } : null,
+          );
+        }}
       />
       <Pressable
         testID="composer-attach-video"

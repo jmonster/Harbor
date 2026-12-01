@@ -35,7 +35,11 @@ import {
 import { usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useComposerStore } from './useComposerStore';
-import { harborMedia, mediaOrigin } from '@/src/features/media/harborMedia';
+import {
+  mediaOrigin,
+  publishMedia,
+  seedMedia,
+} from '@/src/features/media/harborMedia';
 import { DEFAULT_SEED_SERVERS } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { spliceMentions } from '../utils/spliceMentions';
 import { useLinkPreview } from './useLinkPreview';
@@ -213,12 +217,10 @@ export function useComposer({
     try {
       const imageSets = await resolveImageSets();
       // Large media: hashed into a torrent here, seeded to the servers after posting.
-      const hm = mediaFile ? await harborMedia() : undefined;
-      const published =
-        hm && mediaFile
-          ? await hm.publish([mediaFile], mediaFile.name)
-          : undefined;
-      const mediaInfo = mediaFile ? await probeMedia(mediaFile) : undefined;
+      const published = mediaFile ? await publishMedia(mediaFile) : undefined;
+      const mediaInfo = mediaFile?.file
+        ? await probeMedia(mediaFile.file)
+        : mediaFile;
 
       // Embed the targeted url's preview in the signed post (best-effort —
       // null yields no card).
@@ -245,7 +247,7 @@ export function useComposer({
             {
               path: published.files[0]!,
               role: 'original',
-              mimeType: mediaFile.type,
+              mimeType: mediaFile.mimeType,
               codecs: '',
               width: mediaInfo?.width ?? 0,
               height: mediaInfo?.height ?? 0,
@@ -296,12 +298,12 @@ export function useComposer({
 
       setSubmitting(false);
       toast.success(isReply ? 'Reply posted' : 'Post published');
-      if (hm && published) {
+      if (published) {
         // "Published" once a server's node holds every piece.
         const origins = [...new Set(DEFAULT_SEED_SERVERS.map(mediaOrigin))];
         const held = new Set<string>();
         toast.info(`Publishing to ${origins.length} servers…`);
-        void hm.seedTo(published.infohash, origins, (origin) => {
+        void seedMedia(published.infohash, origins, (origin) => {
           held.add(origin);
           if (held.size === origins.length) toast.success('Published');
         });

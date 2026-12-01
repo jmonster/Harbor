@@ -88,3 +88,9 @@ credentials/
 # harbor-media browser package, installed by harbor-media scripts/hm (build output)
 /public/hm/
 /public/hm-sw.js
+
+# The harbor-media module's iOS sources are tracked; its build output is not.
+!/modules/harbor-media/ios/
+# harbor-media iOS build output (scripts/hm ios-module in harbor-media)
+/modules/harbor-media/ios/HarborMediaFFI.xcframework/
+/modules/harbor-media/ios/Generated/

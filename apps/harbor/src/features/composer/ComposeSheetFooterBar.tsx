@@ -57,7 +57,7 @@ export function ComposeSheetFooterBar({
         onCaptureImage={onCaptureImage}
         disabled={attachDisabled}
       />
-      {variant === 'web' ? <AttachVideoButton /> : null}
+      <AttachVideoButton />
       <CharCount count={charCount} max={MAX_POST_LENGTH} />
     </View>
   );
