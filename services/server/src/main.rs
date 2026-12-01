@@ -153,8 +153,10 @@ async fn run_server() {
             crate::service::access_log::access_log_middleware,
         ));
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
-    tracing::info!(addr = "0.0.0.0:3000", "server listening");
+    // Several servers on one host listen on different addresses.
+    let addr = std::env::var("HARBOR_LISTEN").unwrap_or_else(|_| "0.0.0.0:3000".to_string());
+    let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
+    tracing::info!(addr, "server listening");
     if let Err(err) = axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await
