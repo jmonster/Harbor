@@ -35,6 +35,8 @@ import {
 import { usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useComposerStore } from './useComposerStore';
+import { harborMedia, mediaOrigin } from '@/src/features/media/harborMedia';
+import { DEFAULT_SEED_SERVERS } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { spliceMentions } from '../utils/spliceMentions';
 import { useLinkPreview } from './useLinkPreview';
 import { formatImageImportErrorOrFallback } from '@/src/common/lib/images/ImageImportError';
@@ -197,13 +199,26 @@ export function useComposer({
 
   const handlePost = useCallback(async () => {
     if (submitting) return;
-    if (text.trim().length === 0 && attachments.length === 0 && !textOptional)
+    const mediaFile = useComposerStore.getState().media;
+    if (
+      text.trim().length === 0 &&
+      attachments.length === 0 &&
+      !mediaFile &&
+      !textOptional
+    )
       return;
 
     setError(null);
     setSubmitting(true);
     try {
       const imageSets = await resolveImageSets();
+      // Large media: hashed into a torrent here, seeded to the servers after posting.
+      const hm = mediaFile ? await harborMedia() : undefined;
+      const published =
+        hm && mediaFile
+          ? await hm.publish([mediaFile], mediaFile.name)
+          : undefined;
+      const mediaInfo = mediaFile ? await probeMedia(mediaFile) : undefined;
 
       // Embed the targeted url's preview in the signed post (best-effort —
       // null yields no card).
@@ -223,6 +238,22 @@ export function useComposer({
           ? [linkAttribution(attributedTo.url, attributedTo)]
           : [],
       };
+      if (published && mediaFile) {
+        post.media = {
+          info: published.info,
+          files: [
+            {
+              path: published.files[0]!,
+              role: 'original',
+              mimeType: mediaFile.type,
+              codecs: '',
+              width: mediaInfo?.width ?? 0,
+              height: mediaInfo?.height ?? 0,
+              durationMs: BigInt(mediaInfo?.durationMs ?? 0),
+            },
+          ],
+        };
+      }
 
       if (isReply) {
         post.reply = {
@@ -265,6 +296,16 @@ export function useComposer({
 
       setSubmitting(false);
       toast.success(isReply ? 'Reply posted' : 'Post published');
+      if (hm && published) {
+        // "Published" once a server's node holds every piece.
+        const origins = [...new Set(DEFAULT_SEED_SERVERS.map(mediaOrigin))];
+        const held = new Set<string>();
+        toast.info(`Publishing to ${origins.length} servers…`);
+        void hm.seedTo(published.infohash, origins, (origin) => {
+          held.add(origin);
+          if (held.size === origins.length) toast.success('Published');
+        });
+      }
 
       // Don't close the composer here: the "Discard post?" guard is still on and
       // would show. Setting `posted` turns the guard off, and the effect below then
@@ -530,4 +571,32 @@ async function getParentPost(
   );
 
   return post?.reply?.parentId;
+}
+
+/** A media file's dimensions and duration, read by the browser's media element. */
+function probeMedia(
+  file: File,
+): Promise<{ width: number; height: number; durationMs: number } | undefined> {
+  if (typeof document === 'undefined') return Promise.resolve(undefined);
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    const url = URL.createObjectURL(file);
+    const done = (value?: {
+      width: number;
+      height: number;
+      durationMs: number;
+    }) => {
+      URL.revokeObjectURL(url);
+      resolve(value);
+    };
+    video.preload = 'metadata';
+    video.onloadedmetadata = () =>
+      done({
+        width: video.videoWidth,
+        height: video.videoHeight,
+        durationMs: Math.round(video.duration * 1000),
+      });
+    video.onerror = () => done(undefined);
+    video.src = url;
+  });
 }

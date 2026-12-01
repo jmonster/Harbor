@@ -84,3 +84,7 @@ local.properties
 # EAS credential export: a signing certificate and its password.
 credentials.json
 credentials/
+
+# harbor-media browser package, installed by harbor-media scripts/hm (build output)
+/public/hm/
+/public/hm-sw.js

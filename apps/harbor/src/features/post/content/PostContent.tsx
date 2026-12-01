@@ -5,6 +5,7 @@ import { memo, useCallback } from 'react';
 import { View } from 'react-native';
 import type { PostLabel } from '@/src/common/lib/polycentric-hooks/helpers';
 import { LabelPill } from '@/src/features/moderation/LabelPill';
+import { MediaPlayer } from '@/src/features/media/MediaPlayer';
 import { openPostImage } from '../PostImageViewerScreen';
 import { PostText } from '../PostText';
 import { LinkPreviewCard } from './LinkPreviewCard';
@@ -63,6 +64,9 @@ export const PostContent = memo(function PostContent({
       {post.images?.length > 0 && (
         <ImageGrid images={post.images} onOpenImage={openImage} />
       )}
+      {post.media ? (
+        <MediaPlayer media={post.media} authorKey={post.signedBy.key} />
+      ) : null}
       {post.quoteId ? (
         <PostContentQuote quoteId={post.quoteId} quotePost={post.quotePost} />
       ) : null}

@@ -25,6 +25,8 @@ type ComposerState = {
   error: string | null;
   // Where `text` holds inserted mentions, kept in sync by `setText`
   mentionRanges: MentionRange[];
+  /** A video or audio file to publish peer to peer with the post (web). */
+  media: File | null;
 };
 
 type ComposerActions = {
@@ -35,6 +37,7 @@ type ComposerActions = {
   setSubmitting: (value: boolean) => void;
   setError: (error: string | null) => void;
   addMentionRange: (mentionRange: MentionRange) => void;
+  setMedia: (media: File | null) => void;
   /** Clear text, attachments, and error. Keeps no draft. */
   reset: () => void;
 };
@@ -45,6 +48,7 @@ const initialState: ComposerState = {
   submitting: false,
   error: null,
   mentionRanges: [],
+  media: null,
 };
 
 export const useComposerStore = create<ComposerState & ComposerActions>(
@@ -75,6 +79,7 @@ export const useComposerStore = create<ComposerState & ComposerActions>(
     setError: (error) => set({ error }),
     addMentionRange: (mentionRange) =>
       set((s) => ({ mentionRanges: [...s.mentionRanges, mentionRange] })),
+    setMedia: (media) => set({ media }),
     reset: () => set(initialState),
   }),
 );

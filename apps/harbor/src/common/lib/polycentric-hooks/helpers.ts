@@ -40,6 +40,9 @@ export type PostData = {
   /** Attached link previews (Open Graph metadata), in author-provided order. */
   links: v2.Link[];
 
+  /** Large media distributed peer to peer (a BitTorrent v2 torrent). */
+  media?: v2.Media;
+
   /** The page the post is about, when it is attributed to a link. */
   attributedLink?: v2.Link;
 
@@ -269,6 +272,7 @@ export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
       createdAt: Number(event.createdAt ?? 0),
       application: event.application,
       images: post.images,
+      media: post.media,
       ...postLinks(post, event.application),
       reply,
       quoteId,

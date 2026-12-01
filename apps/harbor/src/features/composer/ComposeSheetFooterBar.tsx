@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAX_POST_LENGTH } from './hooks/useComposer';
+import { AttachVideoButton } from './components/AttachVideoButton';
 import { useIsTutorialHintShown } from '@/src/common/lib/useTutorialHintsStore';
 
 export type ComposeSheetFooterBarProps = {
@@ -56,6 +57,7 @@ export function ComposeSheetFooterBar({
         onCaptureImage={onCaptureImage}
         disabled={attachDisabled}
       />
+      {variant === 'web' ? <AttachVideoButton /> : null}
       <CharCount count={charCount} max={MAX_POST_LENGTH} />
     </View>
   );
