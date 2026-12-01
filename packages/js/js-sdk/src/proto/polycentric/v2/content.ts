@@ -187,6 +187,69 @@ export interface Post {
      * @generated from protobuf field: repeated polycentric.v2.AttributedTo attributed_to = 7
      */
     attributedTo: AttributedTo[];
+    /**
+     * Large media distributed peer to peer as a BitTorrent v2 torrent.
+     *
+     * @generated from protobuf field: optional polycentric.v2.Media media = 8
+     */
+    media?: Media;
+}
+/**
+ * A BitTorrent v2 (BEP 52) torrent: its bencoded info dictionary, whose
+ * SHA-256 is the infohash and whose Merkle roots authenticate every byte,
+ * and what each file is. The poster image goes in Post.images.
+ *
+ * @generated from protobuf message polycentric.v2.Media
+ */
+export interface Media {
+    /**
+     * @generated from protobuf field: bytes info = 1
+     */
+    info: Uint8Array;
+    /**
+     * @generated from protobuf field: repeated polycentric.v2.MediaFile files = 2
+     */
+    files: MediaFile[];
+}
+/**
+ * @generated from protobuf message polycentric.v2.MediaFile
+ */
+export interface MediaFile {
+    /**
+     * The file's path in the torrent: the torrent's name for a single file,
+     * else the name, "/", and the file's path below it.
+     *
+     * @generated from protobuf field: string path = 1
+     */
+    path: string;
+    /**
+     * "original" (as uploaded) or "stream" (a browser-playable rendition).
+     *
+     * @generated from protobuf field: string role = 2
+     */
+    role: string;
+    /**
+     * @generated from protobuf field: string mime_type = 3
+     */
+    mimeType: string;
+    /**
+     * RFC 6381 codecs, e.g. "avc1.640028, mp4a.40.2".
+     *
+     * @generated from protobuf field: string codecs = 4
+     */
+    codecs: string;
+    /**
+     * @generated from protobuf field: int32 width = 5
+     */
+    width: number;
+    /**
+     * @generated from protobuf field: int32 height = 6
+     */
+    height: number;
+    /**
+     * @generated from protobuf field: int64 duration_ms = 7
+     */
+    durationMs: bigint;
 }
 /**
  * @generated from protobuf message polycentric.v2.AttributedTo
@@ -792,7 +855,8 @@ class Post$Type extends MessageType<Post> {
             { no: 4, name: "quote", kind: "message", T: () => EventKey },
             { no: 5, name: "links", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => Link },
             { no: 6, name: "labels", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
-            { no: 7, name: "attributed_to", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => AttributedTo }
+            { no: 7, name: "attributed_to", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => AttributedTo },
+            { no: 8, name: "media", kind: "message", T: () => Media }
         ]);
     }
     create(value?: PartialMessage<Post>): Post {
@@ -832,6 +896,9 @@ class Post$Type extends MessageType<Post> {
                 case /* repeated polycentric.v2.AttributedTo attributed_to */ 7:
                     message.attributedTo.push(AttributedTo.internalBinaryRead(reader, reader.uint32(), options));
                     break;
+                case /* optional polycentric.v2.Media media */ 8:
+                    message.media = Media.internalBinaryRead(reader, reader.uint32(), options, message.media);
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -865,6 +932,9 @@ class Post$Type extends MessageType<Post> {
         /* repeated polycentric.v2.AttributedTo attributed_to = 7; */
         for (let i = 0; i < message.attributedTo.length; i++)
             AttributedTo.internalBinaryWrite(message.attributedTo[i], writer.tag(7, WireType.LengthDelimited).fork(), options).join();
+        /* optional polycentric.v2.Media media = 8; */
+        if (message.media)
+            Media.internalBinaryWrite(message.media, writer.tag(8, WireType.LengthDelimited).fork(), options).join();
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -875,6 +945,156 @@ class Post$Type extends MessageType<Post> {
  * @generated MessageType for protobuf message polycentric.v2.Post
  */
 export const Post = new Post$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class Media$Type extends MessageType<Media> {
+    constructor() {
+        super("polycentric.v2.Media", [
+            { no: 1, name: "info", kind: "scalar", T: 12 /*ScalarType.BYTES*/ },
+            { no: 2, name: "files", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => MediaFile }
+        ]);
+    }
+    create(value?: PartialMessage<Media>): Media {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.info = new Uint8Array(0);
+        message.files = [];
+        if (value !== undefined)
+            reflectionMergePartial<Media>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: Media): Media {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* bytes info */ 1:
+                    message.info = reader.bytes();
+                    break;
+                case /* repeated polycentric.v2.MediaFile files */ 2:
+                    message.files.push(MediaFile.internalBinaryRead(reader, reader.uint32(), options));
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: Media, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* bytes info = 1; */
+        if (message.info.length)
+            writer.tag(1, WireType.LengthDelimited).bytes(message.info);
+        /* repeated polycentric.v2.MediaFile files = 2; */
+        for (let i = 0; i < message.files.length; i++)
+            MediaFile.internalBinaryWrite(message.files[i], writer.tag(2, WireType.LengthDelimited).fork(), options).join();
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message polycentric.v2.Media
+ */
+export const Media = new Media$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class MediaFile$Type extends MessageType<MediaFile> {
+    constructor() {
+        super("polycentric.v2.MediaFile", [
+            { no: 1, name: "path", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "role", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "mime_type", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 4, name: "codecs", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 5, name: "width", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 6, name: "height", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 7, name: "duration_ms", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ }
+        ]);
+    }
+    create(value?: PartialMessage<MediaFile>): MediaFile {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.path = "";
+        message.role = "";
+        message.mimeType = "";
+        message.codecs = "";
+        message.width = 0;
+        message.height = 0;
+        message.durationMs = 0n;
+        if (value !== undefined)
+            reflectionMergePartial<MediaFile>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: MediaFile): MediaFile {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string path */ 1:
+                    message.path = reader.string();
+                    break;
+                case /* string role */ 2:
+                    message.role = reader.string();
+                    break;
+                case /* string mime_type */ 3:
+                    message.mimeType = reader.string();
+                    break;
+                case /* string codecs */ 4:
+                    message.codecs = reader.string();
+                    break;
+                case /* int32 width */ 5:
+                    message.width = reader.int32();
+                    break;
+                case /* int32 height */ 6:
+                    message.height = reader.int32();
+                    break;
+                case /* int64 duration_ms */ 7:
+                    message.durationMs = reader.int64().toBigInt();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: MediaFile, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string path = 1; */
+        if (message.path !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.path);
+        /* string role = 2; */
+        if (message.role !== "")
+            writer.tag(2, WireType.LengthDelimited).string(message.role);
+        /* string mime_type = 3; */
+        if (message.mimeType !== "")
+            writer.tag(3, WireType.LengthDelimited).string(message.mimeType);
+        /* string codecs = 4; */
+        if (message.codecs !== "")
+            writer.tag(4, WireType.LengthDelimited).string(message.codecs);
+        /* int32 width = 5; */
+        if (message.width !== 0)
+            writer.tag(5, WireType.Varint).int32(message.width);
+        /* int32 height = 6; */
+        if (message.height !== 0)
+            writer.tag(6, WireType.Varint).int32(message.height);
+        /* int64 duration_ms = 7; */
+        if (message.durationMs !== 0n)
+            writer.tag(7, WireType.Varint).int64(message.durationMs);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message polycentric.v2.MediaFile
+ */
+export const MediaFile = new MediaFile$Type();
 // @generated message type with reflection information, may provide speed optimized methods
 class AttributedTo$Type extends MessageType<AttributedTo> {
     constructor() {

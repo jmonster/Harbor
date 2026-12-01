@@ -50,6 +50,30 @@ message Post {
   repeated string labels = 6;
   // If any, where the post is attributed to.
   repeated AttributedTo attributed_to = 7;
+  // Large media distributed peer to peer as a BitTorrent v2 torrent.
+  optional Media media = 8;
+}
+
+// A BitTorrent v2 (BEP 52) torrent: its bencoded info dictionary, whose
+// SHA-256 is the infohash and whose Merkle roots authenticate every byte,
+// and what each file is. The poster image goes in Post.images.
+message Media {
+  bytes info = 1;
+  repeated MediaFile files = 2;
+}
+
+message MediaFile {
+  // The file's path in the torrent: the torrent's name for a single file,
+  // else the name, "/", and the file's path below it.
+  string path = 1;
+  // "original" (as uploaded) or "stream" (a browser-playable rendition).
+  string role = 2;
+  string mime_type = 3;
+  // RFC 6381 codecs, e.g. "avc1.640028, mp4a.40.2".
+  string codecs = 4;
+  int32 width = 5;
+  int32 height = 6;
+  int64 duration_ms = 7;
 }
 
 message AttributedTo {

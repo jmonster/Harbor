@@ -21,6 +21,8 @@ pub(super) fn add_query(
         links: _,
         labels: _,
         attributed_to,
+        // Media travels in the stored content; each server's hm-node indexes it.
+        media: _,
     } = post;
     let (reply_root, reply_parent) = match reply {
         Some(reply) => (

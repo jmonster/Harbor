@@ -19,6 +19,7 @@ impl Validate for Post {
             links,
             labels,
             attributed_to,
+            media,
         } = self;
         validate::string(
             text,
@@ -89,6 +90,58 @@ impl Validate for Post {
             },
             |attributed_to, errors, map_err| attributed_to.validate_check(errors, map_err),
         );
+        if let Some(media) = media {
+            if let Err(err) = validate_media(media) {
+                errors.push(map_err(ValidationError::Media(err)));
+            }
+        }
+    }
+}
+
+/// Largest info dictionary a post carries: a v2 info dictionary holds a file
+/// tree and one 32-byte root per file, not piece hashes.
+const MAX_MEDIA_INFO: usize = 64 * 1024;
+const MAX_MEDIA_FILES: usize = 16;
+
+fn validate_media(media: &crate::models::protos_v2::Media) -> Result<(), MediaError> {
+    if media.info.is_empty() || media.info.len() > MAX_MEDIA_INFO {
+        return Err(MediaError::InfoSize);
+    }
+    if media.files.is_empty() || media.files.len() > MAX_MEDIA_FILES {
+        return Err(MediaError::FileCount);
+    }
+    for file in &media.files {
+        if file.path.is_empty() || file.path.len() > 1024 || file.mime_type.len() > 255 || file.codecs.len() > 255 {
+            return Err(MediaError::FileField);
+        }
+        if file.role != "original" && file.role != "stream" {
+            return Err(MediaError::Role);
+        }
+        if file.width < 0 || file.height < 0 || file.duration_ms < 0 {
+            return Err(MediaError::FileField);
+        }
+    }
+    Ok(())
+}
+
+#[derive(Debug)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+#[cfg_attr(feature = "uniffi", uniffi(name = "PostMediaError"))]
+pub enum MediaError {
+    InfoSize,
+    FileCount,
+    FileField,
+    Role,
+}
+
+impl fmt::Display for MediaError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            MediaError::InfoSize => "info dictionary is empty or too large",
+            MediaError::FileCount => "has no files or too many",
+            MediaError::FileField => "has a file field out of range",
+            MediaError::Role => "has a file role other than original or stream",
+        })
     }
 }
 
@@ -119,6 +172,7 @@ pub enum ValidationError {
         index: u32,
         error: attributed_to::ValidationError,
     },
+    Media(MediaError),
 }
 
 impl fmt::Display for ValidationError {
@@ -139,6 +193,7 @@ impl fmt::Display for ValidationError {
             ValidationError::AttributedToItem { index, error } => {
                 write!(f, "attributed to {index}-th {error}")
             }
+            ValidationError::Media(err) => write!(f, "media {err}"),
         }
     }
 }
