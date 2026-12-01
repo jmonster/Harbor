@@ -23,10 +23,10 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{anyhow, bail, Context, Result};
-use polycentric_common::models::collections::{IDENTITY, PROFILE};
+use polycentric_common::models::collections::{FEED, IDENTITY, PROFILE};
 use polycentric_common::models::protos_v2::{
-    content::ContentBody, Content, Event, Identity, ProfileUpdate, PublicKey, RevocationBound,
-    SignedEvent,
+    content::ContentBody, Content, Delete, Event, EventKey, Identity, Media, Post, ProfileUpdate,
+    PublicKey, RevocationBound, SignedEvent,
 };
 use prost::Message;
 
@@ -40,6 +40,8 @@ const EVENTS_DIR: &str = "events";
 /// Filename prefix distinguishing PROFILE-collection events from identity
 /// events, which share the events directory but have their own sequence space.
 const PROFILE_PREFIX: &str = "profile-";
+/// Filename prefix of FEED-collection (post) events.
+const POST_PREFIX: &str = "post-";
 
 /// A summary of a key that was just added.
 pub struct AddedKey {
@@ -232,6 +234,65 @@ impl IdentityStore {
         Ok(sequence)
     }
 
+    /// Append a FEED-collection event whose content is a [`Post`] with `text`
+    /// and, when given, `media`. Returns the new post's sequence.
+    pub fn post(&mut self, text: &str, media: Option<Media>) -> Result<u64> {
+        self.append_feed(ContentBody::Post(Post {
+            text: text.to_string(),
+            media,
+            ..Default::default()
+        }))
+    }
+
+    /// Append a FEED-collection event deleting this identity's post `sequence`.
+    /// Returns the delete event's sequence.
+    pub fn delete_post(&mut self, sequence: u64) -> Result<u64> {
+        let chain = self.require_chain()?;
+        let event_key = EventKey {
+            collection: FEED,
+            identity: self.identity()?,
+            signed_by: Some(self.genesis_keypair(&chain)?.to_public_key()),
+            sequence,
+        };
+        self.append_feed(ContentBody::Delete(Delete { event_key: Some(event_key) }))
+    }
+
+    /// Append a FEED-collection event carrying `body`; returns its sequence.
+    fn append_feed(&mut self, body: ContentBody) -> Result<u64> {
+        let chain = self.require_chain()?;
+        let identity = self.identity()?;
+        let signer = self.genesis_keypair(&chain)?;
+        let content_bytes = Content { content_body: Some(body) }.encode_to_vec();
+        let content_digest = identity::content_digest(&content_bytes);
+        // FEED events (posts and their deletes) have their own sequence space and anchor only over prior ones.
+        let prior = self.load_events_with_prefix(POST_PREFIX)?;
+        let sequence = prior.last().map_or(1, |(seq, _)| seq + 1);
+        let prior_events: Vec<SignedEvent> = prior.into_iter().map(|(_, se)| se).collect();
+        let prior_max = max_sequence_by_signer(&prior_events);
+        let vector_clock = event::vector_clock(&head(&chain).doc, &signer.to_public_key(), sequence, &prior_max);
+        let (previous_signature, previous_root) = event::merkle_anchor(&prior_events);
+        let signed = event::sign(EventParams {
+            signer: &signer,
+            identity: &identity,
+            collection: FEED,
+            sequence,
+            identity_sequence: head(&chain).sequence,
+            vector_clock,
+            content_digest,
+            previous_signature,
+            previous_root,
+            created_at: now_ms(),
+        });
+        let dir = self.events_dir();
+        self.write_event_files(
+            &dir.join(format!("{POST_PREFIX}{sequence:06}.event")),
+            &dir.join(format!("{POST_PREFIX}{sequence:06}.content")),
+            &signed,
+            &content_bytes,
+        )?;
+        Ok(sequence)
+    }
+
     /// The current profile (the latest profile event's content), if any.
     pub fn profile(&self) -> Result<Option<ProfileUpdate>> {
         let Some((sequence, _)) = self.load_profile_events_seq()?.into_iter().next_back() else {
@@ -294,6 +355,14 @@ impl IdentityStore {
         for (sequence, signed_event) in self.load_profile_events_seq()? {
             let content = fs::read(self.profile_content_path(sequence))
                 .with_context(|| format!("reading content for profile sequence {sequence}"))?;
+            exported.push(ExportedEvent {
+                signed_event,
+                content,
+            });
+        }
+        for (sequence, signed_event) in self.load_events_with_prefix(POST_PREFIX)? {
+            let path = self.events_dir().join(format!("{POST_PREFIX}{sequence:06}.content"));
+            let content = fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
             exported.push(ExportedEvent {
                 signed_event,
                 content,

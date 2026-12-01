@@ -35,7 +35,21 @@ enum Command {
         /// The display name to publish on the profile
         name: String,
     },
-    /// Publish the identity event chain and profile to a Polycentric server
+    /// Append a post (FEED collection); `publish` uploads it
+    Post {
+        /// The post's text
+        #[arg(long, default_value = "")]
+        text: String,
+        /// A file holding a protobuf-encoded `Media` message to attach
+        #[arg(long, value_name = "FILE")]
+        media: Option<PathBuf>,
+    },
+    /// Append a delete of this identity's post `sequence`; `publish` uploads it
+    Delete {
+        /// The post's sequence (as `post` printed it)
+        sequence: u64,
+    },
+    /// Publish the identity event chain, profile and posts to a Polycentric server
     Publish {
         /// Server URL (e.g. https://srv1.polycentric.io)
         server: String,
@@ -83,6 +97,21 @@ fn main() -> Result<()> {
             let sequence = store.set_profile_name(&name)?;
             println!("Set profile name to {name:?} (profile event #{sequence})");
             println!("Run `publish <server>` to upload it");
+        }
+        Command::Post { text, media } => {
+            let media = match media {
+                Some(path) => {
+                    let bytes = std::fs::read(&path)?;
+                    Some(<polycentric_common::models::protos_v2::Media as prost::Message>::decode(bytes.as_slice())?)
+                }
+                None => None,
+            };
+            let sequence = store.post(&text, media)?;
+            println!("{} 2 {sequence}", store.identity()?);
+        }
+        Command::Delete { sequence } => {
+            let delete = store.delete_post(sequence)?;
+            println!("{} 2 {delete}", store.identity()?);
         }
         Command::Publish { server } => {
             let count = store.publish(&server)?;
